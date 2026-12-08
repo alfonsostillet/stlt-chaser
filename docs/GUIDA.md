@@ -15,7 +15,7 @@ Chase e screen bump sulle slice dell'Advanced Output di Resolume Arena: un edito
 
 ![La Factory: una sequenza dal centro verso l'esterno, con il numero di passo su ogni slice](images/factory.png)
 
-1. Prepara l'Advanced Output in Arena (Save & Close).
+1. Prepara l'Advanced Output in Arena (Save & Close). Va bene anche un preset caricato lì: l'editor lo legge da `Presets/Advanced Output`.
 2. Apri l'editor STLT-CHASER. Al primo avvio carica da solo l'Advanced Output di Arena.
 3. Crea le sequenze: scegli un passo in basso e clicca le slice da accendere. Salva da solo, a ogni modifica.
    - Oppure apri **Factory** e scegli uno schema (Left → Right, Center → Out, Clockwise...): l'ordine viene dalla posizione delle slice e su ognuna compare il numero del passo in cui si accende. Un clic su una slice la sposta nel passo selezionato.

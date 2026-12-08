@@ -102,3 +102,43 @@ export function parseAdvancedOutput(xml) {
   }
   return { compWidth, compHeight, screens, slices };
 }
+
+// ---- Presets
+// With a preset loaded in Arena's Advanced Output, AdvancedOutput.xml may only name it:
+//   <ScreenSetup name="ScreenSetup" presetFile="Bunker"> with its version and nothing else.
+// The setup itself is then the preset's file, Documents/Resolume Arena/Presets/Advanced Output/Bunker.xml.
+
+/** The preset an AdvancedOutput.xml stands for, when it holds no setup of its own; '' otherwise. */
+export function presetReference(xml) {
+  if (/<CurrentCompositionTextureSize[\s>/]/.test(xml)) return '';
+  const head = xml.match(/<ScreenSetup\s[^>]*>/);
+  return head ? attribute(head[0], 'presetFile').trim() : '';
+}
+
+/**
+ * Where Arena keeps a preset, from the path of its AdvancedOutput.xml (in Preferences, next to Presets):
+ * .../Resolume Arena/Preferences/AdvancedOutput.xml -> .../Resolume Arena/Presets/Advanced Output/<name>.xml
+ */
+export function presetPath(setupPath, name) {
+  const slash = setupPath.includes('\\') ? '\\' : '/';
+  const parts = setupPath.split(/[\\/]/);
+  parts.splice(-2, 2); // the file and its Preferences folder
+  const file = /\.xml$/i.test(name) ? name : `${name}.xml`;
+  return [...parts, 'Presets', 'Advanced Output', ...file.split(/[\\/]/)].join(slash);
+}
+
+/**
+ * Reads an AdvancedOutput.xml with `readText(path)` (null when the file is missing), following it to its preset when
+ * it only names one. Returns the setup and every file it came from (to watch them all: Arena saving the preset changes
+ * the preset's file, picking another preset changes AdvancedOutput.xml).
+ */
+export async function readAdvancedOutput(setupPath, readText) {
+  const text = await readText(setupPath);
+  if (text === null) throw new Error(`Cannot find ${setupPath}`);
+  const preset = presetReference(text);
+  if (!preset) return { setup: parseAdvancedOutput(text), files: [setupPath] };
+  const file = presetPath(setupPath, preset);
+  const presetText = await readText(file);
+  if (presetText === null) throw new Error(`The Advanced Output uses the preset "${preset}", but ${file} cannot be found`);
+  return { setup: parseAdvancedOutput(presetText), files: [setupPath, file] };
+}
