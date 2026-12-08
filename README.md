@@ -28,7 +28,7 @@ Requirements: Resolume Arena or Avenue 7.4 or later (tested with Arena 7.23 on W
 
 ## Quick start
 
-1. Set up your stage in Resolume's **Advanced Output** and click *Save & Close*.
+1. Set up your stage in Resolume's **Advanced Output** and click *Save & Close*. A preset loaded there works too: the editor reads it from `Presets/Advanced Output`.
 2. Open the STLT-CHASER editor: it loads your slices automatically.
 3. Pick a step at the bottom and click the slices that should light up on it. Everything saves as you go.
 4. In Resolume add the **STLT-CHASER** effect to a layer, press the button of a sequence (*Sequences*), and animate *Step* with BPM sync.
