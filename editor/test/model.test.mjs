@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { parseAdvancedOutput } from '../src/advancedOutput.mjs';
+import { parseAdvancedOutput, presetPath, presetReference, readAdvancedOutput } from '../src/advancedOutput.mjs';
 import * as D from '../src/document.mjs';
 import { generate, firstSteps, maxBlock } from '../src/factory.mjs';
 import { evaluate, sampleLut, createEnvelopeLibrary, removeEnvelope } from '../src/envelopes.mjs';
@@ -39,6 +39,41 @@ test('parses slices oldest first with names, points and screens', () => {
   assert.equal(setup.screens[0].width, 1920);
   assert.deepEqual(setup.slices[2].points[1], [1000, 0]);
   assert.equal(setup.slices[0].points.length, 3);
+});
+
+// With a preset loaded, Arena 7.22 may write only its name (issue #6 in alfonsostillet/STLT).
+const ONLY_PRESET = `<?xml version="1.0" encoding="utf-8"?>
+<ScreenSetup name="ScreenSetup" presetFile="Bunker">
+	<versionInfo name="Resolume Arena" majorVersion="7" minorVersion="22" microVersion="0" revision="42164"/>
+</ScreenSetup>`;
+
+test('an AdvancedOutput.xml that only names a preset is read from the preset', async () => {
+  assert.equal(presetReference(ONLY_PRESET), 'Bunker');
+  assert.equal(presetReference(SAMPLE), '');
+  // A full setup that also names its preset is read as it is.
+  assert.equal(presetReference(SAMPLE.replace('<ScreenSetup name="ScreenSetup">', '<ScreenSetup name="ScreenSetup" presetFile="Bunker">')), '');
+
+  const windows = 'C:\\Users\\fx\\Documents\\Resolume Arena\\Preferences\\AdvancedOutput.xml';
+  const preset = 'C:\\Users\\fx\\Documents\\Resolume Arena\\Presets\\Advanced Output\\Bunker.xml';
+  assert.equal(presetPath(windows, 'Bunker'), preset);
+  assert.equal(presetPath('/Users/fx/Documents/Resolume Avenue/Preferences/AdvancedOutput.xml', 'Club.xml'),
+    '/Users/fx/Documents/Resolume Avenue/Presets/Advanced Output/Club.xml');
+
+  const files = { [windows]: ONLY_PRESET, [preset]: SAMPLE };
+  const read = async (file) => files[file] ?? null;
+  const { setup, files: from } = await readAdvancedOutput(windows, read);
+  assert.equal(setup.compWidth, 1000);
+  assert.deepEqual(setup.slices.map((s) => s.name), ['P', 'A', 'B']);
+  assert.deepEqual(from, [windows, preset]); // both watched
+
+  // A setup of its own: only its file.
+  files[windows] = SAMPLE;
+  assert.deepEqual((await readAdvancedOutput(windows, read)).files, [windows]);
+
+  // The preset missing: said plainly, with where it was looked for.
+  files[windows] = ONLY_PRESET.replace('Bunker', 'Gone');
+  await assert.rejects(readAdvancedOutput(windows, read), /preset "Gone".*Advanced Output\\Gone\.xml/);
+  await assert.rejects(readAdvancedOutput('C:\\nowhere.xml', read), /Cannot find/);
 });
 
 const realPath = `${process.env.USERPROFILE}\\Documents\\Resolume Arena\\Preferences\\AdvancedOutput.xml`;

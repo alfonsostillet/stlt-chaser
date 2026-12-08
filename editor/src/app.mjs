@@ -1,6 +1,6 @@
 // Wires the editor together: loads the working copy, keeps it linked to Arena's
 // Advanced Output (or, opened from STLT, to STLT's slices), and connects the canvas, sequencer and panels.
-import { parseAdvancedOutput } from './advancedOutput.mjs';
+import { readAdvancedOutput } from './advancedOutput.mjs';
 import { isStltVjStage, parseStltVjStage } from './stltvjStage.mjs';
 import { useHost } from './theme.mjs';
 import * as D from './document.mjs';
@@ -29,10 +29,20 @@ async function readJson(file) {
   }
 }
 
+// The files each setup was last read from: an AdvancedOutput.xml that only names a preset is read from the preset's
+// file too, and both are watched.
+const setupFiles = new Map();
+
 async function readSetup(setupPath) {
-  const text = await host.readText(setupPath);
-  if (text === null) throw new Error(`Cannot find ${setupPath}`);
-  return isStltVjStage(setupPath) ? parseStltVjStage(text) : parseAdvancedOutput(text);
+  if (isStltVjStage(setupPath)) {
+    const text = await host.readText(setupPath);
+    if (text === null) throw new Error(`Cannot find ${setupPath}`);
+    setupFiles.set(setupPath, [setupPath]);
+    return parseStltVjStage(text);
+  }
+  const { setup, files } = await readAdvancedOutput(setupPath, (file) => host.readText(file));
+  setupFiles.set(setupPath, files);
+  return setup;
 }
 
 function emptyDocument() {
@@ -122,12 +132,14 @@ async function boot() {
     store.setUi({ sequenceIndex: at, stepIndex: 0 });
   }
 
+  // The setup's file, and its preset's when it names one.
   async function watchSource() {
-    if (watchedSource) await host.unwatch(watchedSource);
-    watchedSource = store.state.doc.source.path || null;
-    if (watchedSource) await host.watch(watchedSource);
+    for (const file of watched) await host.unwatch(file);
+    const source = store.state.doc.source.path || null;
+    watched = source ? [...new Set([source, ...(setupFiles.get(source) ?? [])])] : [];
+    for (const file of watched) await host.watch(file);
   }
-  let watchedSource = null;
+  let watched = [];
 
   const actions = {
     factorySlices,
@@ -346,10 +358,12 @@ async function boot() {
   // ---- Follow Arena (or STLT) ----
 
   host.onFileChanged(async (file) => {
-    if (file !== store.state.doc.source.path) return;
+    const source = store.state.doc.source.path;
+    if (!source || !watched.includes(file)) return;
     try {
-      const setup = await readSetup(file);
-      store.edit((d) => D.relink(d, setup, file));
+      const setup = await readSetup(source);
+      store.edit((d) => D.relink(d, setup, source));
+      await watchSource(); // another preset picked in Arena: its file now
       say(`Advanced Output updated: ${setup.slices.length} slices`);
     } catch (error) {
       say(error.message, true);
