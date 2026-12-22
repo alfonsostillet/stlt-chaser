@@ -289,12 +289,12 @@ int main( int argc, char** argv )
 	render();
 	Check( px( 25, 1 ) == 200 && px( 75, 1 ) == 200, "Driver None lights every slice" );
 
-	// Delayer: sequence "Spread" puts A in the first step (no delay) and B in the last (full delay).
+	// Delayer: the Sequence "Spread" puts A in the first step (no delay) and B in the last (full delay).
 	host.Set( delayer, 1.f );
-	Check( host.Visible( delaySeq ) && host.Visible( maxFrames ) == false, "delayer controls shown, Max Frames hidden while unit is Beats" );
+	Check( host.Visible( delay ) && !host.Visible( delaySeq ) && host.Visible( maxFrames ) == false, "delayer controls shown (it follows the Sequence: no Delay Sequence), Max Frames hidden while unit is Beats" );
 	host.Set( unit, 0.f );// Frames
 	Check( host.Visible( maxFrames ), "Max Frames shown for unit Frames" );
-	host.Set( delaySeq, 1.f );
+	host.Set( sequence, 1.f );// the Delayer follows the Sequence
 	host.Set( maxFrames, 10.f );
 	host.Set( delay, 1.f );
 	host.Set( quality, 1.f );
@@ -364,7 +364,7 @@ int main( int argc, char** argv )
 	// B is 50x100 (portrait) and the content square: Fill crops the content's sides, so B's left edge shows x ~25%.
 	Check( fill > 118 && fill < 138 && fillEdge > 55 && fillEdge < 75, "Fill crops the content to the slice's shape" );
 
-	// Wiper module: the chase lights A (step 1) while a wipe runs through B (step 2 of the wipe
+	// Wiper module: the chase lights A (step 1) while a wipe runs through B (step 2 of the same
 	// sequence). On the composition both must show at once.
 	{
 		gradient = false;
@@ -377,10 +377,10 @@ int main( int argc, char** argv )
 		const int wipeLength = host.FindParam( "Wipe Length" ), wipeSource = host.FindParam( "Wipe Source" ), wipeGreen = host.FindParam( "Wipe Green" );
 		const int wipeBlue = host.FindParam( "Wipe Blue" );
 		auto at = [ & ]( int x, int row, int channel ) { return (int)pixels[ ( row * size + x ) * 4 + channel ]; };
-		Check( !host.Visible( wipeSeq ), "Wiper module hidden while off" );
+		Check( !host.Visible( wipeStep ) && !host.Visible( wipeSeq ), "Wiper module hidden while off" );
 		host.Set( wiper, 1.f );
-		Check( host.Visible( wipeSeq ) && !host.Visible( wipeGreen ), "Wiper module shown; colour hidden while Source is Video" );
-		host.Set( wipeSeq, 0.f );
+		Check( host.Visible( wipeStep ) && !host.Visible( wipeSeq ) && !host.Visible( wipeGreen ), "Wiper module shown (it follows the Sequence: no Wipe Sequence); colour hidden while Source is Video" );
+		host.Set( sequence, 0.f );// Chase: the chase lights A at step 1, the wipe runs through B at step 2
 		host.Set( wipeLength, 0.5f );
 		host.Set( wipeStep, 0.75f );
 		render();

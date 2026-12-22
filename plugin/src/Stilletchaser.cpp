@@ -153,7 +153,7 @@ Stilletchaser::Stilletchaser()
 
 	SetOptionParamInfo( PID_DRIVER, "Driver", 2, driver );
 	SetParamElementInfo( PID_DRIVER, DRIVER_CHASER, "Chaser", (float)DRIVER_CHASER );
-	SetParamElementInfo( PID_DRIVER, DRIVER_NONE, "None (all slices)", (float)DRIVER_NONE );
+	SetParamElementInfo( PID_DRIVER, DRIVER_NONE, "All", (float)DRIVER_NONE );
 
 	SetOptionParamInfo( PID_SEQUENCE, "Sequence", 1, 0.f );
 	SetParamElementInfo( PID_SEQUENCE, 0, "-", 0.f );
@@ -288,6 +288,8 @@ void Stilletchaser::UpdateVisibility( bool raiseEvents )
 	const int unit      = Option( delayUnit, 3 );
 	for( unsigned int id = PID_DELAY_SEQUENCE; id <= PID_RESET_MINUTES; ++id )
 		SetParamVisibility( id, delaying, raiseEvents );
+	// Delayer and Wiper follow the Sequence: a different one is STLT-WIPER's, as an effect of its own.
+	SetParamVisibility( PID_DELAY_SEQUENCE, false, raiseEvents );
 	SetParamVisibility( PID_MAX_FRAMES, delaying && unit == UNIT_FRAMES, raiseEvents );
 	SetParamVisibility( PID_MAX_SECONDS, delaying && unit == UNIT_SECONDS, raiseEvents );
 	SetParamVisibility( PID_MAX_BEATS, delaying && unit == UNIT_BEATS, raiseEvents );
@@ -297,6 +299,7 @@ void Stilletchaser::UpdateVisibility( bool raiseEvents )
 	const bool colour = Option( WipeParam( PID_WIPE_SOURCE ), 2 ) == SOURCE_COLOUR;
 	for( unsigned int id = PID_WIPE_SEQUENCE; id <= PID_WIPE_SOURCE; ++id )
 		SetParamVisibility( id, wiping, raiseEvents );
+	SetParamVisibility( PID_WIPE_SEQUENCE, false, raiseEvents );
 	for( unsigned int id = PID_WIPE_RED; id <= PID_WIPE_BLUE; ++id )
 		SetParamVisibility( id, wiping && colour, raiseEvents );
 
@@ -422,14 +425,14 @@ float Stilletchaser::MaxDelay() const
 	}
 }
 
-// The delay sequence spreads the delay over the stage: slices in its first step are not
+// The Sequence (the chase's own: Delay Sequence is kept only for saved settings) spreads the delay over the stage: slices in its first step are not
 // delayed, slices in its last step get the full delay, slices it never lights are not delayed.
 void Stilletchaser::ComputeDelays( const ChaseDocument& d, std::vector< float >& delays ) const
 {
 	delays.assign( d.slices.size(), 0.f );
 	if( delayer <= 0.5f || d.sequences.empty() )
 		return;
-	const Sequence& seq = d.sequences[ Option( delaySequence, (int)d.sequences.size() ) ];
+	const Sequence& seq = d.sequences[ Option( sequence, (int)d.sequences.size() ) ];
 	const int count     = (int)seq.steps.size();
 	const float full    = std::clamp( delay, 0.f, 1.f ) * MaxDelay();
 	std::vector< int > firstStep( d.slices.size(), -1 );
@@ -541,12 +544,12 @@ void Stilletchaser::BindSliceTexture( const SliceDraw& draw, const FFGLTexCoords
 		shader.Set( "maxUV", inputMax.s, inputMax.t );
 }
 
-// The wipes of the wipe sequence running at this moment (none while the Wiper is off).
+// The wipes running at this moment through the Sequence (the chase's own; Wipe Sequence is kept only for saved settings) (none while the Wiper is off).
 std::vector< ActiveWipe > Stilletchaser::CurrentWipes( const ChaseDocument& d ) const
 {
 	if( WipeParam( PID_WIPER ) <= 0.5f || d.sequences.empty() )
 		return {};
-	const Sequence& seq = d.sequences[ Option( WipeParam( PID_WIPE_SEQUENCE ), (int)d.sequences.size() ) ];
+	const Sequence& seq = d.sequences[ Option( sequence, (int)d.sequences.size() ) ];
 	return ActiveWipes( (int)seq.steps.size(), WipeParam( PID_WIPE_STEP ), (int)std::lround( WipeParam( PID_WIPE_LOOPS ) ),
 						std::clamp( WipeParam( PID_WIPE_LENGTH ), 0.01f, 1.f ), WipeParam( PID_WIPE_OVERLAP ), WipeParam( PID_WIPE_ODD_EVEN ) > 0.5f );
 }
@@ -557,7 +560,7 @@ void Stilletchaser::DrawWipes( const ChaseDocument& d, const FFGLTexCoords& inpu
 	const auto wipes = CurrentWipes( d );
 	if( wipes.empty() )
 		return;
-	const Sequence& seq = d.sequences[ Option( WipeParam( PID_WIPE_SEQUENCE ), (int)d.sequences.size() ) ];
+	const Sequence& seq = d.sequences[ Option( sequence, (int)d.sequences.size() ) ];
 	const View& v       = d.views[ Option( view, (int)d.views.size() ) ];
 	const float length  = std::clamp( WipeParam( PID_WIPE_LENGTH ), 0.01f, 1.f );
 	const Envelope* env = ChosenEnvelope( d, WipeParam( PID_WIPE_ENVELOPE ) );
@@ -617,7 +620,7 @@ void Stilletchaser::DrawOutlines( const ChaseDocument& d, const std::vector< flo
 		const auto wipes = CurrentWipes( d );
 		if( !wipes.empty() )
 		{
-			const Sequence& seq = d.sequences[ Option( WipeParam( PID_WIPE_SEQUENCE ), (int)d.sequences.size() ) ];
+			const Sequence& seq = d.sequences[ Option( sequence, (int)d.sequences.size() ) ];
 			const float length  = std::clamp( WipeParam( PID_WIPE_LENGTH ), 0.01f, 1.f );
 			for( const ActiveWipe& active : wipes )
 			{
@@ -824,7 +827,7 @@ char* Stilletchaser::GetParameterDisplay( unsigned int index )
 	if( ( index == PID_STEP || index == PID_WIPE_STEP ) && doc && !doc->sequences.empty() )
 	{
 		const bool wipeStep = index == PID_WIPE_STEP;
-		const Sequence& seq = doc->sequences[ Option( wipeStep ? WipeParam( PID_WIPE_SEQUENCE ) : sequence, (int)doc->sequences.size() ) ];
+		const Sequence& seq = doc->sequences[ Option( sequence, (int)doc->sequences.size() ) ];
 		int count           = (int)seq.steps.size();
 		float position      = wipeStep ? WipeParam( PID_WIPE_STEP ) : step;
 		int current         = std::min( (int)( position * (float)count ), count - 1 ) + 1;

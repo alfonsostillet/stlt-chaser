@@ -29,7 +29,7 @@ Chase e screen bump sulle slice dell'Advanced Output di Resolume Arena: un edito
    - *Echoes*: quanti passi in più resta acceso ogni passo, mentre sfuma.
    - *Envelope*: curva di dissolvenza disegnata nell'editor; con "Sustain / Release" usi i due cursori.
 5. **Delayer** (spunta *Delayer* nel gruppo Delayer): ogni slice mostra il contenuto com'era un po' di tempo prima.
-   - *Delay Sequence*: decide quanto ritarda ogni slice. Le slice del primo passo non ritardano, quelle dell'ultimo ritardano del massimo, quelle in mezzo in proporzione; le slice che la sequenza non accende non ritardano. Una sequenza Factory "Left → Right" fa scorrere il contenuto da sinistra a destra.
+   - Il ritardo segue la *Sequence* del chase: le slice del primo passo non ritardano, quelle dell'ultimo ritardano del massimo, quelle in mezzo in proporzione; le slice che la sequenza non accende non ritardano. Una sequenza Factory "Left → Right" fa scorrere il contenuto da sinistra a destra. Per un ritardo con un'altra sequenza usa un secondo STLT-CHASER.
    - *Delay*: quanto del ritardo massimo usare (0–100 %), da animare dal vivo.
    - *Set Delay In*: Frames, Seconds o Beats; compare il relativo *Max Frames / Max Seconds / Max Beats*.
    - *Quality*: risoluzione dei fotogrammi memorizzati (75 % di default). Più bassa = meno memoria video.
@@ -37,7 +37,7 @@ Chase e screen bump sulle slice dell'Advanced Output di Resolume Arena: un edito
    - *Auto Reset* / *Reset After (min)*: dopo una pausa così lunga i fotogrammi vecchi vengono dimenticati.
    - Attenzione: ritardi lunghi usano molta memoria video (es. 2 battute a 120 BPM, 60 fps, 1920×1080 al 75 % ≈ 280 MB). Il plugin si limita a 3 GB.
    - Delayer e Chaser si sommano: con Driver Chaser vedi il contenuto ritardato solo nelle slice accese.
-6. **Wiper** (spunta *Wiper* nel gruppo Wiper): wipe che scorrono nelle slice di una seconda sequenza (*Wipe Sequence*, *Wipe Step*, *Wipe Length*, *Wipe Overlap*, *Wipe Loops*, *Wipe Flip*, *Wipe Odd/Even*, *Wipe Swap*, *Wipe Envelope*), con il video o un colore pieno (*Wipe Source*). Chase e wipe si sommano: una slice si vede se la accende il chase oppure se ci passa un wipe, quindi un solo STLT-CHASER sulla composizione fa entrambe le cose.
+6. **Wiper** (spunta *Wiper* nel gruppo Wiper): wipe che scorrono nelle slice della stessa *Sequence* del chase (per un'altra sequenza c'è l'effetto STLT-WIPER) (*Wipe Step*, *Wipe Length*, *Wipe Overlap*, *Wipe Loops*, *Wipe Flip*, *Wipe Odd/Even*, *Wipe Swap*, *Wipe Envelope*), con il video o un colore pieno (*Wipe Source*). Chase e wipe si sommano: una slice si vede se la accende il chase oppure se ci passa un wipe, quindi un solo STLT-CHASER sulla composizione fa entrambe le cose.
 7. **Outliner** (spunta *Outliner* nel gruppo Outliner): contorni sopra le slice, con gli stessi controlli di STLT-OUTLINER (*Outline Red / Green / Blue*, *Outline Width*, *Outline Feather*, *Outline Animate* e le relative *Phase*, *Fan*, *Randomise*, *Length*, *Count*, *Flip*, *Odd/Even*, *Envelope*).
    - *Outline Target*: *Lit Slices* (default) contorna solo le slice accese dal chase (seguendo la dissolvenza degli echi) o attraversate da un wipe; *All Slices* contorna tutte le slice della View.
    - *Outlines Only*: nasconde video e wipe e lascia solo i contorni.
