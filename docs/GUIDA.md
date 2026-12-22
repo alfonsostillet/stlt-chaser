@@ -21,7 +21,7 @@ Chase e screen bump sulle slice dell'Advanced Output di Resolume Arena: un edito
    - Oppure apri **Factory** e scegli uno schema (Left → Right, Center → Out, Clockwise...): l'ordine viene dalla posizione delle slice e su ognuna compare il numero del passo in cui si accende. Un clic su una slice la sposta nel passo selezionato.
    - **Create standard sequences…** crea in un colpo una sequenza per ogni schema; poi si rinominano, si modificano o si eliminano come le altre.
 4. In Arena aggiungi l'effetto **STLT-CHASER** a un layer, un gruppo, una clip o alla composizione.
-   - *Driver*: **Chaser** accende le slice seguendo la sequenza; **None** le tiene tutte accese (per usare solo i moduli, per esempio il Delayer).
+   - *Driver*: **Chaser** accende le slice seguendo la sequenza; **All** le tiene tutte accese (per usare solo i moduli, per esempio il Delayer).
    - **Sequences**: un pulsante per ogni sequenza scritta nell'editor, col suo nome; quella che suona ha ▶ davanti. Mappa i pulsanti su pad MIDI o tasti per cambiare sequenza dal vivo.
    - *Step*: anima questo parametro (BPM Sync, Timeline o FFT): 0 → 1 attraversa tutta la sequenza.
    - *Scaling*: Mask (ritaglia), Fill (adatta il contenuto a ogni slice, mantenendo le proporzioni), Stretch (lo deforma per riempirla).
